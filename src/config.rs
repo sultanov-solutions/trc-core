@@ -111,6 +111,13 @@ pub enum Quick {
     Program(Program),
 }
 
+/// Ссылка и её группа: пусто - прямо в меню, иначе подменю с этим названием (как у машин).
+#[derive(PartialEq)]
+pub struct QuickLink {
+    pub group: String,
+    pub what: Quick,
+}
+
 #[derive(PartialEq)]
 pub struct Machine {
     pub id: String,
@@ -193,7 +200,7 @@ pub struct Config {
     pub machines: Vec<Machine>,
     pub clusters: Vec<Cluster>,
     /// «Быстрые ссылки» наверху меню, по порядку: сайты через прокси и программы вперемешку.
-    pub quick: Vec<Quick>,
+    pub quick: Vec<QuickLink>,
     /// Раз в день проверять, нет ли новой версии (запрос к GitHub).
     pub updates: bool,
     /// `"updates": "nightly"`: брать ночные сборки (выпуск `nightly`) вместо выпусков.
@@ -503,20 +510,27 @@ impl Config {
                 }
             }
         }
-        // быстрые ссылки: "машина/сайт" (сайт через прокси) или программа {label, path, icon}
+        // быстрые ссылки: "машина/сайт" (сайт через прокси), {"site": "машина/сайт", "group": ...}
+        // или программа {label, path, icon, group}
         for v in quick.into_iter().chain(programs) {
-            if v.is_object() {
-                c.quick.extend(parse_program(&v, &mut c.problems).map(Quick::Program));
+            let group = clean(&v.get("group").map(text).unwrap_or_default(), 40);
+            if v.is_object() && v.get("site").is_none() {
+                if let Some(p) = parse_program(&v, &mut c.problems) {
+                    c.quick.push(QuickLink { group, what: Quick::Program(p) });
+                }
                 continue;
             }
-            let q = text(&v);
+            if let Some(k) = v.as_object().and_then(|o| o.keys().find(|k| !["site", "group"].contains(&k.as_str()))) {
+                c.problems.push(tr!("config.programs_unknown_key_v1", v1 = clean(k, 20)));
+            }
+            let q = text(v.get("site").unwrap_or(&v));
             let found = q.split_once('/').and_then(|(mid, tid)| {
                 let i = c.machines.iter().position(|m| m.id.eq_ignore_ascii_case(mid))?;
                 let t = c.machines[i].tunnels.iter().position(|t| t.socks && t.id.eq_ignore_ascii_case(tid))?;
                 Some(Quick::Site(i, t))
             });
             match found {
-                Some(x) if !c.quick.contains(&x) => c.quick.push(x),
+                Some(x) if !c.quick.iter().any(|l| l.what == x) => c.quick.push(QuickLink { group, what: x }),
                 Some(_) => {}
                 None => c.problems.push(tr!("config.quick_no_such_site_v1", v1 = clean(&q, 60))),
             }
@@ -545,7 +559,7 @@ fn parse_program(v: &Value, problems: &mut Vec<String>) -> Option<Program> {
         problems.push(crate::lang::t("config.programs_a_list").into());
         return None;
     };
-    if let Some(k) = o.keys().find(|k| !["label", "path", "icon"].contains(&k.as_str())) {
+    if let Some(k) = o.keys().find(|k| !["label", "path", "icon", "group"].contains(&k.as_str())) {
         problems.push(tr!("config.programs_unknown_key_v1", v1 = clean(k, 20)));
     }
     let raw = o.get("path").map(text).unwrap_or_default();

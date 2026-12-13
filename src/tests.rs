@@ -242,7 +242,7 @@ fn local_programs_in_quick_links() {
     let c = Config::from_text(&format!(
         r#"{{ "programs": [ {{ "path": "{exe}" }}, {{ "label": "DB", "path": "{exe}", "icon": "{ico}" }}, {{ "path": "relative\"x" }}, {{ "path": "{exe}", "icon": "{exe}" }} ] }}"#
     ));
-    let progs = |c: &Config| -> Vec<(String, String)> { c.quick.iter().filter_map(|q| match q { crate::config::Quick::Program(p) => Some((p.label.clone(), p.icon.clone())), _ => None }).collect() };
+    let progs = |c: &Config| -> Vec<(String, String)> { c.quick.iter().filter_map(|q| match &q.what { crate::config::Quick::Program(p) => Some((p.label.clone(), p.icon.clone())), _ => None }).collect() };
     let p = progs(&c);
     assert_eq!(p.len(), 3, "{:?}", c.problems);
     assert_eq!(p[0].0, "HeidiSQL");
@@ -265,8 +265,16 @@ fn local_programs_in_quick_links() {
         r#"{{ "machines": {{ "dev": {{ "host": "10.0.0.1", "user": "me", "tunnels": {{ "wiki": {{ "type": "socks", "port": 1080, "url": "https://wiki.example.com" }} }} }} }},
             "quick": [ {{ "label": "A", "path": "{exe}" }}, "dev/wiki", {{ "label": "B", "path": "{exe}" }} ], "programs": [ {{ "label": "C", "path": "{exe}" }} ] }}"#
     ));
-    let order: Vec<String> = c.quick.iter().map(|q| match q { crate::config::Quick::Program(p) => p.label.clone(), crate::config::Quick::Site(..) => "site".into() }).collect();
+    let order: Vec<String> = c.quick.iter().map(|q| match &q.what { crate::config::Quick::Program(p) => p.label.clone(), crate::config::Quick::Site(..) => "site".into() }).collect();
     assert_eq!(order, ["A", "site", "B", "C"], "{:?}", c.problems);
+    // группы: у программы - поле group, у сайта - запись {"site", "group"}; повтор сайта убран
+    let c = Config::from_text(&format!(
+        r#"{{ "machines": {{ "dev": {{ "host": "10.0.0.1", "user": "me", "tunnels": {{ "wiki": {{ "type": "socks", "port": 1080, "url": "https://wiki.example.com" }} }} }} }},
+            "quick": [ {{ "site": "dev/wiki", "group": "Docs" }}, {{ "label": "A", "path": "{exe}", "group": "DB" }}, "dev/wiki", {{ "site": "dev/nope" }}, {{ "site": "dev/wiki", "x": 1 }} ] }}"#
+    ));
+    let groups: Vec<&str> = c.quick.iter().map(|q| q.group.as_str()).collect();
+    assert_eq!(groups, ["Docs", "DB"]);
+    assert_eq!(c.problems.len(), 2, "{:?}", c.problems);
 }
 
 #[test]

@@ -71,7 +71,7 @@
   "config.programs_icon_bad_v1": "quick: icon \"{v1}\" - the full path to a picture (.ico, .png, .svg) or to a file with icons (.exe, .dll, .icl, .cpl, .lnk, .icns, .app) is required; a .dll can take a number: shell32.dll,4",
   "config.programs_icon_not_found_p": "quick: icon not found: {p}",
   "config.programs_not_found_p": "quick: program not found: {p}",
-  "config.programs_unknown_key_v1": "quick: unknown key \"{v1}\" (known: label, path, icon)",
+  "config.programs_unknown_key_v1": "quick: unknown key \"{v1}\" (a program has label, path, icon, group; a site has site, group)",
   "config.programs_v1_the_full_path": "quick: \"{v1}\" - the full path to the program is required",
   "config.quick_a_list_of_sites": "quick: expected a list like [\"machine/site\", {\"label\": \"...\", \"path\": \"...\"}, ...]",
   "config.quick_no_such_site_v1": "quick: \"{v1}\" - there is no such site through a proxy (machine/site)",

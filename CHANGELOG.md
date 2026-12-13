@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.4.0]
+
+- Quick links have groups: `Config::quick: Vec<QuickLink>` (`QuickLink { group, what: Quick }`); a site may be written as `{"site": "machine/site", "group": "..."}`, a program takes `"group"`.
+
 ## [0.3.0]
 
 - `quick` is one list of sites and programs in any order: `Config::quick: Vec<Quick>` (`Quick::Site(machine, site)`, `Quick::Program(Program)`); `Config::programs` is gone. A top-level `"programs": [...]` is still read and appended.

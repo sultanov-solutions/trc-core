@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.2.1]
+
+- `programs`: `icon` also takes files with icons (.exe, .dll, .icl, .cpl, .lnk, .mun, .icns, .app) and `file,number`; `config::icon_source` splits the number off.
+
 ## [0.2.0]
 
 - `programs`: programs of this computer for the quick links (`Config::programs`, `Program { label, path, icon }`); the phone app can ignore them.

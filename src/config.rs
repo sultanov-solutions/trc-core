@@ -513,6 +513,21 @@ impl Config {
     }
 }
 
+/// Откуда можно взять значок программы: картинки и файлы, в которых значки хранит система.
+pub const ICON_FILES: [&str; 11] = [".ico", ".png", ".svg", ".exe", ".dll", ".icl", ".cpl", ".lnk", ".mun", ".icns", ".app"];
+
+/// Значок как пишет его Windows: `файл,номер` (`shell32.dll,4`; отрицательный номер - id ресурса).
+/// Возвращает файл и номер, если он есть.
+pub fn icon_source(icon: &str) -> (&str, Option<i32>) {
+    match icon.rsplit_once(',') {
+        Some((file, n)) => match n.trim().parse::<i32>() {
+            Ok(n) => (file.trim_end(), Some(n)),
+            Err(_) => (icon, None),
+        },
+        None => (icon, None),
+    }
+}
+
 fn parse_program(v: &Value, problems: &mut Vec<String>) -> Option<Program> {
     let Some(o) = v.as_object() else {
         problems.push(crate::lang::t("config.programs_a_list").into());
@@ -539,14 +554,14 @@ fn parse_program(v: &Value, problems: &mut Vec<String>) -> Option<Program> {
     let raw_icon = o.get("icon").map(text).unwrap_or_default();
     let icon = match local_path(&raw_icon) {
         _ if raw_icon.is_empty() => String::new(),
-        Some(p) if [".ico", ".png", ".svg"].iter().any(|e| p.to_ascii_lowercase().ends_with(e)) => {
-            if CHECK_FILES && !Path::new(&p).is_file() {
+        Some(p) if ICON_FILES.iter().any(|e| icon_source(&p).0.to_ascii_lowercase().ends_with(e)) => {
+            if CHECK_FILES && !Path::new(icon_source(&p).0).exists() {
                 problems.push(tr!("config.programs_icon_not_found_p", p = p));
             }
             p
         }
         _ => {
-            problems.push(tr!("config.programs_icon_ico_png_svg", v1 = clean(&raw_icon, 60)));
+            problems.push(tr!("config.programs_icon_bad_v1", v1 = clean(&raw_icon, 60)));
             String::new()
         }
     };

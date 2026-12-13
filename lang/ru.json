@@ -68,7 +68,7 @@
   "config.previa_v1_there_is_no": "{pre}via={v1}: такой удалённой машины нет - вход будет напрямую",
   "config.prevmctl_is_no_longer_used": "{pre}vmctl больше не используется - эту строку можно удалить",
   "config.programs_a_list": "programs: ожидался список вида [{\"label\": \"...\", \"path\": \"...\"}, ...]",
-  "config.programs_icon_ico_png_svg": "programs: значок «{v1}» - нужен полный путь к файлу .ico, .png или .svg",
+  "config.programs_icon_bad_v1": "programs: значок «{v1}» - нужен полный путь к картинке (.ico, .png, .svg) или к файлу со значками (.exe, .dll, .icl, .cpl, .lnk, .icns, .app), для .dll можно с номером: shell32.dll,4",
   "config.programs_icon_not_found_p": "programs: значок не найден: {p}",
   "config.programs_not_found_p": "programs: программа не найдена: {p}",
   "config.programs_unknown_key_v1": "programs: неизвестный ключ «{v1}» (есть label, path, icon)",

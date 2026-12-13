@@ -68,7 +68,7 @@
   "config.previa_v1_there_is_no": "{pre}via={v1}: there is no such remote machine - the connection will be direct",
   "config.prevmctl_is_no_longer_used": "{pre}vmctl is no longer used - this line can be removed",
   "config.programs_a_list": "programs: expected a list like [{\"label\": \"...\", \"path\": \"...\"}, ...]",
-  "config.programs_icon_ico_png_svg": "programs: icon \"{v1}\" - the full path to an .ico, .png or .svg file is required",
+  "config.programs_icon_bad_v1": "programs: icon \"{v1}\" - the full path to a picture (.ico, .png, .svg) or to a file with icons (.exe, .dll, .icl, .cpl, .lnk, .icns, .app) is required; a .dll can take a number: shell32.dll,4",
   "config.programs_icon_not_found_p": "programs: icon not found: {p}",
   "config.programs_not_found_p": "programs: program not found: {p}",
   "config.programs_unknown_key_v1": "programs: unknown key \"{v1}\" (known: label, path, icon)",

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.3.0]
+
+- `quick` is one list of sites and programs in any order: `Config::quick: Vec<Quick>` (`Quick::Site(machine, site)`, `Quick::Program(Program)`); `Config::programs` is gone. A top-level `"programs": [...]` is still read and appended.
+
 ## [0.2.1]
 
 - `programs`: `icon` also takes files with icons (.exe, .dll, .icl, .cpl, .lnk, .mun, .icns, .app) and `file,number`; `config::icon_source` splits the number off.

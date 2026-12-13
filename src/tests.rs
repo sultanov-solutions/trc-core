@@ -242,10 +242,12 @@ fn local_programs_in_quick_links() {
     let c = Config::from_text(&format!(
         r#"{{ "programs": [ {{ "path": "{exe}" }}, {{ "label": "DB", "path": "{exe}", "icon": "{ico}" }}, {{ "path": "relative\"x" }}, {{ "path": "{exe}", "icon": "{exe}" }} ] }}"#
     ));
-    assert_eq!(c.programs.len(), 3, "{:?}", c.problems);
-    assert_eq!(c.programs[0].label, "HeidiSQL");
-    assert_eq!((c.programs[1].label.as_str(), c.programs[1].icon.is_empty()), ("DB", false));
-    assert!(!c.programs[2].icon.is_empty(), ".exe - тоже файл со значками");
+    let progs = |c: &Config| -> Vec<(String, String)> { c.quick.iter().filter_map(|q| match q { crate::config::Quick::Program(p) => Some((p.label.clone(), p.icon.clone())), _ => None }).collect() };
+    let p = progs(&c);
+    assert_eq!(p.len(), 3, "{:?}", c.problems);
+    assert_eq!(p[0].0, "HeidiSQL");
+    assert_eq!((p[1].0.as_str(), p[1].1.is_empty()), ("DB", false));
+    assert!(!p[2].1.is_empty(), ".exe - тоже файл со значками");
     assert_eq!(c.problems.len(), 1, "{:?}", c.problems);
     assert!(!Config::from_text(r#"{ "programs": "x" }"#).problems.is_empty());
     // системные файлы со значками, в том числе «файл,номер», как пишет Windows
@@ -254,9 +256,17 @@ fn local_programs_in_quick_links() {
     let dll = dll.display().to_string().replace('\\', "/");
     let c = Config::from_text(&format!(r#"{{ "programs": [ {{ "path": "{exe}", "icon": "{dll},4" }}, {{ "path": "{exe}", "icon": "{dll}" }}, {{ "path": "{exe}", "icon": "{exe}.txt" }} ] }}"#));
     assert_eq!(c.problems.len(), 1, "{:?}", c.problems);
-    assert_eq!(crate::config::icon_source(&c.programs[0].icon), (dll.as_str(), Some(4)));
-    assert_eq!(crate::config::icon_source(&c.programs[1].icon), (dll.as_str(), None));
+    let p = progs(&c);
+    assert_eq!(crate::config::icon_source(&p[0].1), (dll.as_str(), Some(4)));
+    assert_eq!(crate::config::icon_source(&p[1].1), (dll.as_str(), None));
     assert_eq!(crate::config::icon_source("C:/a,b/x.dll"), ("C:/a,b/x.dll", None));
+    // сайты и программы в одном списке, в его порядке; прежний "programs" - в конце
+    let c = Config::from_text(&format!(
+        r#"{{ "machines": {{ "dev": {{ "host": "10.0.0.1", "user": "me", "tunnels": {{ "wiki": {{ "type": "socks", "port": 1080, "url": "https://wiki.example.com" }} }} }} }},
+            "quick": [ {{ "label": "A", "path": "{exe}" }}, "dev/wiki", {{ "label": "B", "path": "{exe}" }} ], "programs": [ {{ "label": "C", "path": "{exe}" }} ] }}"#
+    ));
+    let order: Vec<String> = c.quick.iter().map(|q| match q { crate::config::Quick::Program(p) => p.label.clone(), crate::config::Quick::Site(..) => "site".into() }).collect();
+    assert_eq!(order, ["A", "site", "B", "C"], "{:?}", c.problems);
 }
 
 #[test]

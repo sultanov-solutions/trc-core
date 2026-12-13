@@ -104,6 +104,13 @@ pub struct Program {
     pub icon: String,
 }
 
+/// Строка «Быстрых ссылок»: сайт через прокси (номер машины, номер её сайта) или программа.
+#[derive(PartialEq)]
+pub enum Quick {
+    Site(usize, usize),
+    Program(Program),
+}
+
 #[derive(PartialEq)]
 pub struct Machine {
     pub id: String,
@@ -185,10 +192,8 @@ pub struct Config {
     pub editor: String,
     pub machines: Vec<Machine>,
     pub clusters: Vec<Cluster>,
-    /// «Быстрые ссылки» наверху меню, по порядку: (номер машины, номер её сайта через прокси).
-    pub quick: Vec<(usize, usize)>,
-    /// Программы этого компьютера, тоже в «Быстрых ссылках» (после сайтов).
-    pub programs: Vec<Program>,
+    /// «Быстрые ссылки» наверху меню, по порядку: сайты через прокси и программы вперемешку.
+    pub quick: Vec<Quick>,
     /// Раз в день проверять, нет ли новой версии (запрос к GitHub).
     pub updates: bool,
     /// `"updates": "nightly"`: брать ночные сборки (выпуск `nightly`) вместо выпусков.
@@ -200,7 +205,7 @@ pub struct Config {
 
 impl Default for Config {
     fn default() -> Self {
-        Config { refresh: 30, browser: String::new(), editor: String::new(), machines: Vec::new(), clusters: Vec::new(), quick: Vec::new(), programs: Vec::new(), updates: true, nightly: false, problems: Vec::new(), unreadable: false }
+        Config { refresh: 30, browser: String::new(), editor: String::new(), machines: Vec::new(), clusters: Vec::new(), quick: Vec::new(), updates: true, nightly: false, problems: Vec::new(), unreadable: false }
     }
 }
 
@@ -344,7 +349,8 @@ impl Config {
 
         let mut keys: Vec<(String, String)> = Vec::new();
         let mut show_local = true;
-        let mut quick: Vec<String> = Vec::new();
+        let mut quick: Vec<Value> = Vec::new();
+        let mut programs: Vec<Value> = Vec::new();
         for (k, v) in &root {
             match k.as_str() {
                 "refresh" => match text(v).parse::<u64>() {
@@ -387,11 +393,12 @@ impl Config {
                 },
                 "machines" | "clusters" => {}
                 "quick" => match v {
-                    Value::Array(a) => quick = a.iter().map(text).collect(),
+                    Value::Array(a) => quick = a.clone(),
                     _ => c.problems.push(crate::lang::t("config.quick_a_list_of_sites").into()),
                 },
                 "programs" => match v {
-                    Value::Array(a) => c.programs = a.iter().filter_map(|p| parse_program(p, &mut c.problems)).collect(),
+                    // прежняя запись: программы отдельным списком, в меню - после остальных ссылок
+                    Value::Array(a) => programs = a.clone(),
                     _ => c.problems.push(crate::lang::t("config.programs_a_list").into()),
                 },
                 "local" => show_local = v.as_bool().unwrap_or(true),
@@ -496,12 +503,17 @@ impl Config {
                 }
             }
         }
-        // быстрые ссылки: "машина/сайт", сайт - через прокси
-        for q in quick {
+        // быстрые ссылки: "машина/сайт" (сайт через прокси) или программа {label, path, icon}
+        for v in quick.into_iter().chain(programs) {
+            if v.is_object() {
+                c.quick.extend(parse_program(&v, &mut c.problems).map(Quick::Program));
+                continue;
+            }
+            let q = text(&v);
             let found = q.split_once('/').and_then(|(mid, tid)| {
                 let i = c.machines.iter().position(|m| m.id.eq_ignore_ascii_case(mid))?;
                 let t = c.machines[i].tunnels.iter().position(|t| t.socks && t.id.eq_ignore_ascii_case(tid))?;
-                Some((i, t))
+                Some(Quick::Site(i, t))
             });
             match found {
                 Some(x) if !c.quick.contains(&x) => c.quick.push(x),

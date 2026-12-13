@@ -95,6 +95,15 @@ pub struct Tunnel {
     pub requires: Vec<String>,
 }
 
+/// Программа этого компьютера в «Быстрых ссылках»: запускается по щелчку. `icon` - свой значок
+/// (ico, png, svg); пусто - значок берётся из самой программы.
+#[derive(PartialEq)]
+pub struct Program {
+    pub label: String,
+    pub path: String,
+    pub icon: String,
+}
+
 #[derive(PartialEq)]
 pub struct Machine {
     pub id: String,
@@ -178,6 +187,8 @@ pub struct Config {
     pub clusters: Vec<Cluster>,
     /// «Быстрые ссылки» наверху меню, по порядку: (номер машины, номер её сайта через прокси).
     pub quick: Vec<(usize, usize)>,
+    /// Программы этого компьютера, тоже в «Быстрых ссылках» (после сайтов).
+    pub programs: Vec<Program>,
     /// Раз в день проверять, нет ли новой версии (запрос к GitHub).
     pub updates: bool,
     /// `"updates": "nightly"`: брать ночные сборки (выпуск `nightly`) вместо выпусков.
@@ -189,7 +200,7 @@ pub struct Config {
 
 impl Default for Config {
     fn default() -> Self {
-        Config { refresh: 30, browser: String::new(), editor: String::new(), machines: Vec::new(), clusters: Vec::new(), quick: Vec::new(), updates: true, nightly: false, problems: Vec::new(), unreadable: false }
+        Config { refresh: 30, browser: String::new(), editor: String::new(), machines: Vec::new(), clusters: Vec::new(), quick: Vec::new(), programs: Vec::new(), updates: true, nightly: false, problems: Vec::new(), unreadable: false }
     }
 }
 
@@ -379,6 +390,10 @@ impl Config {
                     Value::Array(a) => quick = a.iter().map(text).collect(),
                     _ => c.problems.push(crate::lang::t("config.quick_a_list_of_sites").into()),
                 },
+                "programs" => match v {
+                    Value::Array(a) => c.programs = a.iter().filter_map(|p| parse_program(p, &mut c.problems)).collect(),
+                    _ => c.problems.push(crate::lang::t("config.programs_a_list").into()),
+                },
                 "local" => show_local = v.as_bool().unwrap_or(true),
                 "updates" => match v {
                     Value::Bool(b) => c.updates = *b,
@@ -496,6 +511,46 @@ impl Config {
         }
         c
     }
+}
+
+fn parse_program(v: &Value, problems: &mut Vec<String>) -> Option<Program> {
+    let Some(o) = v.as_object() else {
+        problems.push(crate::lang::t("config.programs_a_list").into());
+        return None;
+    };
+    if let Some(k) = o.keys().find(|k| !["label", "path", "icon"].contains(&k.as_str())) {
+        problems.push(tr!("config.programs_unknown_key_v1", v1 = clean(k, 20)));
+    }
+    let raw = o.get("path").map(text).unwrap_or_default();
+    let Some(path) = local_path(&raw) else {
+        problems.push(tr!("config.programs_v1_the_full_path", v1 = clean(&raw, 60)));
+        return None;
+    };
+    if CHECK_FILES && !Path::new(&path).exists() {
+        problems.push(tr!("config.programs_not_found_p", p = path));
+    }
+    let label = clean(&o.get("label").map(text).unwrap_or_default(), 60);
+    // без подписи - имя файла без расширения (у .app на macOS путь кончается папкой)
+    let label = if label.is_empty() {
+        Path::new(path.trim_end_matches(['/', '\\'])).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| path.clone())
+    } else {
+        label
+    };
+    let raw_icon = o.get("icon").map(text).unwrap_or_default();
+    let icon = match local_path(&raw_icon) {
+        _ if raw_icon.is_empty() => String::new(),
+        Some(p) if [".ico", ".png", ".svg"].iter().any(|e| p.to_ascii_lowercase().ends_with(e)) => {
+            if CHECK_FILES && !Path::new(&p).is_file() {
+                problems.push(tr!("config.programs_icon_not_found_p", p = p));
+            }
+            p
+        }
+        _ => {
+            problems.push(tr!("config.programs_icon_ico_png_svg", v1 = clean(&raw_icon, 60)));
+            String::new()
+        }
+    };
+    Some(Program { label, path, icon })
 }
 
 fn parse_cluster(id: &str, d: &Map<String, Value>, machines: &[Machine], pre: &str, problems: &mut Vec<String>) -> Option<Cluster> {

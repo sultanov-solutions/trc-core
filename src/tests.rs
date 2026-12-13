@@ -231,6 +231,26 @@ fn local_entry_from_settings_window() {
 }
 
 #[test]
+fn local_programs_in_quick_links() {
+    let dir = std::env::temp_dir().join("trc-core-programs");
+    let _ = std::fs::create_dir_all(&dir);
+    let exe = dir.join("HeidiSQL.exe");
+    let ico = dir.join("db.svg");
+    std::fs::write(&exe, b"").unwrap();
+    std::fs::write(&ico, b"<svg/>").unwrap();
+    let (exe, ico) = (exe.display().to_string().replace('\\', "/"), ico.display().to_string().replace('\\', "/"));
+    let c = Config::from_text(&format!(
+        r#"{{ "programs": [ {{ "path": "{exe}" }}, {{ "label": "DB", "path": "{exe}", "icon": "{ico}" }}, {{ "path": "relative\"x" }}, {{ "path": "{exe}", "icon": "{exe}" }} ] }}"#
+    ));
+    assert_eq!(c.programs.len(), 3, "{:?}", c.problems);
+    assert_eq!(c.programs[0].label, "HeidiSQL");
+    assert_eq!((c.programs[1].label.as_str(), c.programs[1].icon.is_empty()), ("DB", false));
+    assert!(c.programs[2].icon.is_empty(), "не картинка - значок из программы");
+    assert_eq!(c.problems.len(), 2, "{:?}", c.problems);
+    assert!(!Config::from_text(r#"{ "programs": "x" }"#).problems.is_empty());
+}
+
+#[test]
 fn interfaces_for_the_settings_pick_list() {
     let out = "@@addr\n1: lo    inet 127.0.0.1/8 scope host lo\n2: eth0    inet 10.0.0.5/24 brd 10.0.0.255 scope global eth0\n3: wg0    inet 10.8.0.2/32 scope global wg0\n@@links\nlo\neth0\nwg0\ndocker0\nveth1a2b3c\n-bad\nx y\n\n@@end\n";
     let v = poll::ifaces(out);

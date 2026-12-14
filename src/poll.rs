@@ -55,6 +55,9 @@ pub struct Status {
     pub uptime_s: Option<u64>,
     /// Через какой интерфейс машины пришло это соединение: выключать его службу - самоблокировка.
     pub via_iface: String,
+    /// Адрес машины, на который пришло это соединение (`$SSH_CONNECTION`): с `jump` - адрес,
+    /// которым её видит промежуточная машина.
+    pub conn_ip: String,
     /// Состояние служб по их имени из настроек.
     pub services: HashMap<String, Svc>,
     /// `None` - контейнеры не спрашивали; иначе список (возможно пустой) и текст ошибки docker.
@@ -344,6 +347,9 @@ pub fn parse(output: &str, m: &Machine, prev: Option<&Status>) -> Option<Status>
     }
     let links: Vec<&str> = get("links").iter().map(|l| l.trim()).collect();
     let conn: Vec<&str> = get("conn").first().copied().unwrap_or("").split_whitespace().collect();
+    if conn.len() >= 3 && conn[2].len() <= 45 && conn[2].chars().all(|c| c.is_ascii_hexdigit() || c == '.' || c == ':') {
+        st.conn_ip = conn[2].to_string();
+    }
     if conn.len() >= 3 {
         if let Some((iface, _)) = addrs.iter().find(|(_, ip)| ip.as_str() == conn[2]) {
             st.via_iface = iface.to_string();

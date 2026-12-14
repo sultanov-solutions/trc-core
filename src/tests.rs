@@ -49,6 +49,13 @@ fn good_config_loads() {
         let c = load(&format!(r#"{{ "local": false, "machines": {{ "m": {{ "host": "h", "user": "u", "commands": {{ {bad} }} }} }} }}"#));
         assert!(!c.problems.is_empty() && c.machines[0].commands.is_empty(), "команда должна быть отвергнута: {bad}");
     }
+    let term = load(r#"{ "terminal": "/no/such/term", "terminal_args": ["--title", "{title}", "-e", "{command}"] }"#);
+    assert_eq!(term.problems.len(), 1, "терминала нет на диске - замечание, но он запомнен: {:?}", term.problems);
+    assert!(term.terminal.ends_with("term") && term.terminal_args.len() == 4);
+    for bad in [r#"["-e"]"#, r#"["{command}", "{command}"]"#, r#"["-e \"x\"", "{command}"]"#, r#"["%x%", "{command}"]"#, r#""-e {command}""#] {
+        let c = load(&format!(r#"{{ "terminal_args": {bad} }}"#));
+        assert!(c.problems.len() == 1 && c.terminal_args.is_empty(), "аргументы терминала должны быть отвергнуты: {bad}");
+    }
     let odd = load(r#"{ "editor": "C:/no/such/editor.exe", "browser": "bad%path" }"#);
     assert_eq!(odd.problems.len(), 2, "несуществующий редактор и недопустимый путь - замечания: {:?}", odd.problems);
     assert_eq!(c.machines.len(), 3);
@@ -159,6 +166,7 @@ fn answer_is_parsed() {
     assert_eq!(st.cpus, 2);
     assert_eq!(st.os, "Ubuntu 24.04.5 LTS");
     assert_eq!(st.via_iface, "eth0");
+    assert_eq!(st.conn_ip, "10.0.0.15", "адрес машины, на который пришло соединение");
     assert_eq!(st.root_used_pct, Some(43));
     assert_eq!(st.services["vpn"].state, SvcState::Starting, "интерфейс есть, адреса нет");
     assert_eq!(st.services["mesh"].state, SvcState::On);

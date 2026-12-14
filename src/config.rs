@@ -197,6 +197,11 @@ pub struct Config {
     pub browser: String,
     /// Программа, которой открывается файл настроек для правки руками; пусто - редактор системы.
     pub editor: String,
+    /// Программа-терминал для окон ssh, команд и консоли пода; пусто - терминал системы.
+    pub terminal: String,
+    /// Аргументы терминала, `{command}` - место команды, `{title}` - заголовок; пусто - известные
+    /// аргументы по имени программы.
+    pub terminal_args: Vec<String>,
     pub machines: Vec<Machine>,
     pub clusters: Vec<Cluster>,
     /// «Быстрые ссылки» наверху меню, по порядку: сайты через прокси и программы вперемешку.
@@ -212,7 +217,7 @@ pub struct Config {
 
 impl Default for Config {
     fn default() -> Self {
-        Config { refresh: 30, browser: String::new(), editor: String::new(), machines: Vec::new(), clusters: Vec::new(), quick: Vec::new(), updates: true, nightly: false, problems: Vec::new(), unreadable: false }
+        Config { refresh: 30, browser: String::new(), editor: String::new(), terminal: String::new(), terminal_args: Vec::new(), machines: Vec::new(), clusters: Vec::new(), quick: Vec::new(), updates: true, nightly: false, problems: Vec::new(), unreadable: false }
     }
 }
 
@@ -380,6 +385,30 @@ impl Config {
                     }
                     None => c.problems.push(crate::lang::t("config.editor_the_full_path_to").into()),
                 },
+                "terminal" => match local_path(&text(v)) {
+                    _ if text(v).is_empty() => {}
+                    Some(p) => {
+                        if CHECK_FILES && !Path::new(&p).exists() {
+                            c.problems.push(tr!("config.terminal_program_not_found_p", p = p));
+                        }
+                        c.terminal = p;
+                    }
+                    None => c.problems.push(crate::lang::t("config.terminal_the_full_path_to").into()),
+                },
+                "terminal_args" => {
+                    // аргументы уходят в командную строку терминала (на Windows - одной строкой в кавычках)
+                    let args: Option<Vec<String>> = v.as_array().and_then(|a| a.iter().map(|x| x.as_str().map(String::from)).collect());
+                    match args {
+                        Some(a) if a.len() <= 20
+                            && a.iter().filter(|x| x.as_str() == "{command}").count() == 1
+                            && a.iter().all(|x| !x.is_empty() && x.len() <= 200 && !x.chars().any(|ch| ch == '"' || ch == '%' || ch.is_control())) =>
+                        {
+                            c.terminal_args = a
+                        }
+                        Some(a) if a.is_empty() => {}
+                        _ => c.problems.push(crate::lang::t("config.terminal_args_list").into()),
+                    }
+                }
                 "keys" => match v {
                     Value::Object(m) => {
                         for (name, pv) in m {

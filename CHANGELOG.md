@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.5.0]
+
+- `terminal` and `terminal_args` settings (`Config::terminal`, `Config::terminal_args`): the terminal program of the tray; args must contain exactly one `{command}`, no `"` or `%`. The phone app can ignore them.
+- `poll::Status::conn_ip`: the machine's address the ssh connection came to (`$SSH_CONNECTION`).
+
 ## [0.4.0]
 
 - Quick links have groups: `Config::quick: Vec<QuickLink>` (`QuickLink { group, what: Quick }`); a site may be written as `{"site": "machine/site", "group": "..."}`, a program takes `"group"`.

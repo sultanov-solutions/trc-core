@@ -204,6 +204,8 @@ pub struct Config {
     /// Аргументы терминала, `{command}` - место команды, `{title}` - заголовок; пусто - известные
     /// аргументы по имени программы.
     pub terminal_args: Vec<String>,
+    /// Вкладки терминала: `machine` - окно на машину (по умолчанию), `one` - всё в одном окне, `off` - каждое в своём окне.
+    pub terminal_tabs: String,
     pub machines: Vec<Machine>,
     pub clusters: Vec<Cluster>,
     /// «Быстрые ссылки» наверху меню, по порядку: сайты через прокси и программы вперемешку.
@@ -219,7 +221,7 @@ pub struct Config {
 
 impl Default for Config {
     fn default() -> Self {
-        Config { refresh: 30, browser: String::new(), editor: String::new(), terminal: String::new(), terminal_args: Vec::new(), machines: Vec::new(), clusters: Vec::new(), quick: Vec::new(), updates: true, nightly: false, problems: Vec::new(), unreadable: false }
+        Config { refresh: 30, browser: String::new(), editor: String::new(), terminal: String::new(), terminal_args: Vec::new(), terminal_tabs: "machine".into(), machines: Vec::new(), clusters: Vec::new(), quick: Vec::new(), updates: true, nightly: false, problems: Vec::new(), unreadable: false }
     }
 }
 
@@ -402,8 +404,9 @@ impl Config {
                     // аргументы уходят в командную строку терминала (на Windows - одной строкой в кавычках)
                     let args: Option<Vec<String>> = v.as_array().and_then(|a| a.iter().map(|x| x.as_str().map(String::from)).collect());
                     match args {
+                        // {command} или {command_line} - не больше одного: с ним набор свой целиком, без него - дополнение к известному
                         Some(a) if a.len() <= 20
-                            && a.iter().filter(|x| x.as_str() == "{command}").count() == 1
+                            && a.iter().filter(|x| x.as_str() == "{command}" || x.as_str() == "{command_line}").count() <= 1
                             && a.iter().all(|x| !x.is_empty() && x.len() <= 200 && !x.chars().any(|ch| ch == '"' || ch == '%' || ch.is_control())) =>
                         {
                             c.terminal_args = a
@@ -412,6 +415,10 @@ impl Config {
                         _ => c.problems.push(crate::lang::t("config.terminal_args_list").into()),
                     }
                 }
+                "terminal_tabs" => match text(v).as_str() {
+                    t @ ("machine" | "one" | "off") => c.terminal_tabs = t.into(),
+                    _ => c.problems.push(crate::lang::t("config.terminal_tabs_machine_one_off").into()),
+                },
                 "keys" => match v {
                     Value::Object(m) => {
                         for (name, pv) in m {

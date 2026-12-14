@@ -55,7 +55,11 @@ fn good_config_loads() {
     let prod = load(r#"{ "local": false, "machines": { "p": { "host": "h", "user": "u", "prod": true }, "s": { "host": "h", "user": "u" } } }"#);
     assert!(prod.problems.is_empty() && prod.machines[0].prod && !prod.machines[1].prod, "{:?}", prod.problems);
     assert!(load(r#"{ "terminal": "wt.exe" }"#).problems.is_empty(), "имя без пути ищется в PATH - без замечания");
-    for bad in [r#"["-e"]"#, r#"["{command}", "{command}"]"#, r#"["-e \"x\"", "{command}"]"#, r#"["%x%", "{command}"]"#, r#""-e {command}""#] {
+    let add = load(r#"{ "terminal_args": ["-w", "new"], "terminal_tabs": "off" }"#);
+    assert!(add.problems.is_empty() && add.terminal_args.len() == 2 && add.terminal_tabs == "off", "дополнение без {{command}}: {:?}", add.problems);
+    assert_eq!(load("{}").terminal_tabs, "machine");
+    assert_eq!(load(r#"{ "terminal_tabs": "tabs" }"#).problems.len(), 1);
+    for bad in [r#"["{command}", "{command_line}"]"#, r#"["{command}", "{command}"]"#, r#"["-e \"x\"", "{command}"]"#, r#"["%x%", "{command}"]"#, r#""-e {command}""#] {
         let c = load(&format!(r#"{{ "terminal_args": {bad} }}"#));
         assert!(c.problems.len() == 1 && c.terminal_args.is_empty(), "аргументы терминала должны быть отвергнуты: {bad}");
     }

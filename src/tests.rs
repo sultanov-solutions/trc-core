@@ -52,6 +52,7 @@ fn good_config_loads() {
     let term = load(r#"{ "terminal": "/no/such/term", "terminal_args": ["--title", "{title}", "-e", "{command}"] }"#);
     assert_eq!(term.problems.len(), 1, "терминала нет на диске - замечание, но он запомнен: {:?}", term.problems);
     assert!(term.terminal.ends_with("term") && term.terminal_args.len() == 4);
+    assert!(load(r#"{ "terminal": "wt.exe" }"#).problems.is_empty(), "имя без пути ищется в PATH - без замечания");
     for bad in [r#"["-e"]"#, r#"["{command}", "{command}"]"#, r#"["-e \"x\"", "{command}"]"#, r#"["%x%", "{command}"]"#, r#""-e {command}""#] {
         let c = load(&format!(r#"{{ "terminal_args": {bad} }}"#));
         assert!(c.problems.len() == 1 && c.terminal_args.is_empty(), "аргументы терминала должны быть отвергнуты: {bad}");

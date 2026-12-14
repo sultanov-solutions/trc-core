@@ -388,7 +388,8 @@ impl Config {
                 "terminal" => match local_path(&text(v)) {
                     _ if text(v).is_empty() => {}
                     Some(p) => {
-                        if CHECK_FILES && !Path::new(&p).exists() {
+                        // имя без пути (wt.exe) ищется в PATH при запуске
+                        if CHECK_FILES && p.contains(['/', '\\']) && !Path::new(&p).exists() {
                             c.problems.push(tr!("config.terminal_program_not_found_p", p = p));
                         }
                         c.terminal = p;

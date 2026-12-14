@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.6.0]
+
+- `prod` on a machine (`Machine::prod`): a production machine; the tray asks before risky actions on it and marks it in the menu. The phone app can use or ignore it.
+
 ## [0.5.0]
 
 - `terminal` and `terminal_args` settings (`Config::terminal`, `Config::terminal_args`): the terminal program of the tray; args must contain exactly one `{command}`, no `"` or `%`. The phone app can ignore them.

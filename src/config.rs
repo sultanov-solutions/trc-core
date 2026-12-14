@@ -136,6 +136,8 @@ pub struct Machine {
     pub local: bool,
     /// Контейнеры показываются, только если docker на этом компьютере есть (встроенная запись).
     pub docker_auto: bool,
+    /// Боевая машина: опасные действия спрашиваются заметно, в меню - пометка.
+    pub prod: bool,
     pub services: Vec<Service>,
     pub commands: Vec<Cmd>,
     pub tunnels: Vec<Tunnel>,
@@ -723,6 +725,7 @@ fn parse_machine(id: &str, d: &Map<String, Value>, keys: &[(String, String)], pr
         docker: false,
         local: false,
         docker_auto: false,
+        prod: false,
         services: Vec::new(),
         commands: Vec::new(),
         tunnels: Vec::new(),
@@ -749,6 +752,7 @@ fn parse_machine(id: &str, d: &Map<String, Value>, keys: &[(String, String)], pr
             "jump" => problems.push(tr!("config.preinvalid_jump", pre = pre)),
             "docker" => m.docker = v.as_bool().unwrap_or(false),
             "local" => m.local = v.as_bool().unwrap_or(false),
+            "prod" => m.prod = v.as_bool().unwrap_or(false),
             "mcp" => match access(&s) {
                 Some(a) => m.mcp = a,
                 None => problems.push(tr!("config.premcp_use_read_or_act", pre = pre)),

@@ -52,6 +52,8 @@ fn good_config_loads() {
     let term = load(r#"{ "terminal": "/no/such/term", "terminal_args": ["--title", "{title}", "-e", "{command}"] }"#);
     assert_eq!(term.problems.len(), 1, "терминала нет на диске - замечание, но он запомнен: {:?}", term.problems);
     assert!(term.terminal.ends_with("term") && term.terminal_args.len() == 4);
+    let prod = load(r#"{ "local": false, "machines": { "p": { "host": "h", "user": "u", "prod": true }, "s": { "host": "h", "user": "u" } } }"#);
+    assert!(prod.problems.is_empty() && prod.machines[0].prod && !prod.machines[1].prod, "{:?}", prod.problems);
     assert!(load(r#"{ "terminal": "wt.exe" }"#).problems.is_empty(), "имя без пути ищется в PATH - без замечания");
     for bad in [r#"["-e"]"#, r#"["{command}", "{command}"]"#, r#"["-e \"x\"", "{command}"]"#, r#"["%x%", "{command}"]"#, r#""-e {command}""#] {
         let c = load(&format!(r#"{{ "terminal_args": {bad} }}"#));

@@ -40,6 +40,7 @@
   "config.precurly_braces_with_the_machine": "{pre}curly braces with the machine settings were expected",
   "config.preduplicate_cluster": "{pre}duplicate cluster",
   "config.preduplicate_machine": "{pre}duplicate machine",
+  "config.pregroups_a_list": "{pre}groups: a list of group names [\"...\", ...] is expected",
   "config.prehost_or_user_is_not": "{pre}host or user is not set - machine skipped",
   "config.preidentity_key_file_not_found": "{pre}identity: key file not found: {p}",
   "config.preidentity_there_is_no_key": "{pre}identity: there is no key \"{v1}\" in the keys section",

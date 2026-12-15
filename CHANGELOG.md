@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.9.0]
+
+- `groups` on a machine (`Machine::groups`): the order of the groups inside it; groups not named there follow in order of first appearance. A struct literal of `Machine` needs `groups`. The phone app can ignore it.
+
 ## [0.8.0]
 
 - `group` on a service, tunnel and command (`Service::group`, `Tunnel::group`, `Cmd::group`): a submenu inside the machine, shared by all three kinds. New public fields: struct literals of these types need `group`. The phone app can ignore it.

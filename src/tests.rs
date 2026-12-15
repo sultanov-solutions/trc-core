@@ -61,6 +61,9 @@ fn good_config_loads() {
         "commands": { "c": { "run": "htop", "group": "Tools" }, "s": "uptime" } } } }"#);
     let m = &g.machines[0];
     assert!(g.problems.is_empty(), "{:?}", g.problems);
+    let go = load(r#"{ "local": false, "machines": { "m": { "host": "h", "user": "u", "groups": ["B", " A ", "B", ""] }, "n": { "host": "h", "user": "u", "groups": "B" } } }"#);
+    assert_eq!(go.machines[0].groups, ["B", "A"]);
+    assert_eq!(go.problems.len(), 1, "{:?}", go.problems);
     // значок: имя знака или своя картинка; картинки нет на диске - замечание, но путь запомнен
     let png = std::env::temp_dir().join("trc-core-icon-test.png");
     std::fs::write(&png, b"x").unwrap();

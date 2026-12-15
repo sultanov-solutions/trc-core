@@ -40,6 +40,7 @@
   "config.precurly_braces_with_the_machine": "{pre}ожидались фигурные скобки с настройками машины",
   "config.preduplicate_cluster": "{pre}кластер повторяется",
   "config.preduplicate_machine": "{pre}машина повторяется",
+  "config.pregroups_a_list": "{pre}groups: нужен список названий групп [\"...\", ...]",
   "config.prehost_or_user_is_not": "{pre}не заданы host или user - машина пропущена",
   "config.preidentity_key_file_not_found": "{pre}identity: файл ключа не найден: {p}",
   "config.preidentity_there_is_no_key": "{pre}identity: в разделе keys нет ключа «{v1}»",

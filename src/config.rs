@@ -147,6 +147,8 @@ pub struct Machine {
     pub docker_auto: bool,
     /// Боевая машина: опасные действия спрашиваются заметно, в меню - пометка.
     pub prod: bool,
+    /// Порядок групп внутри машины (`group` служб, туннелей и команд); не названные - после, по первому появлению.
+    pub groups: Vec<String>,
     pub services: Vec<Service>,
     pub commands: Vec<Cmd>,
     pub tunnels: Vec<Tunnel>,
@@ -766,6 +768,7 @@ fn parse_machine(id: &str, d: &Map<String, Value>, keys: &[(String, String)], pr
         local: false,
         docker_auto: false,
         prod: false,
+        groups: Vec::new(),
         services: Vec::new(),
         commands: Vec::new(),
         tunnels: Vec::new(),
@@ -793,6 +796,16 @@ fn parse_machine(id: &str, d: &Map<String, Value>, keys: &[(String, String)], pr
             "docker" => m.docker = v.as_bool().unwrap_or(false),
             "local" => m.local = v.as_bool().unwrap_or(false),
             "prod" => m.prod = v.as_bool().unwrap_or(false),
+            "groups" => match v {
+                Value::Array(a) => {
+                    for g in a.iter().map(|x| clean(&text(x), 40)).filter(|g| !g.is_empty()) {
+                        if !m.groups.contains(&g) {
+                            m.groups.push(g);
+                        }
+                    }
+                }
+                _ => problems.push(tr!("config.pregroups_a_list", pre = pre)),
+            },
             "mcp" => match access(&s) {
                 Some(a) => m.mcp = a,
                 None => problems.push(tr!("config.premcp_use_read_or_act", pre = pre)),

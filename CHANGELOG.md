@@ -5,6 +5,7 @@
 ## [0.8.0]
 
 - `group` on a service, tunnel and command (`Service::group`, `Tunnel::group`, `Cmd::group`): a submenu inside the machine, shared by all three kinds. New public fields: struct literals of these types need `group`. The phone app can ignore it.
+- `icon` on a service (`Service::icon`, `Service::image`) and a picture as `icon` of a command (`Cmd::image`): a sign name from `ICONS` or the full path to a picture (.ico, .png, .svg) or a file with icons, like `icon` of a program. The phone app can ignore `image`.
 
 ## [0.7.0]
 

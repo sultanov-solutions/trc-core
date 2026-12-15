@@ -25,6 +25,9 @@ pub struct Service {
     pub off: String,
     /// Демон включается своей командой: запущенная служба без интерфейса - это «выключено».
     pub idle: bool,
+    /// Знак перед названием (из `ICONS`) или своя картинка (`image`, полный путь как у программ); пусто - нет.
+    pub icon: String,
+    pub image: String,
     /// Подменю внутри машины; пусто - прямо в меню машины. Общее для служб, туннелей и команд.
     pub group: String,
 }
@@ -37,6 +40,8 @@ pub struct Cmd {
     pub run: String,
     /// Значок перед названием в меню (уже сам знак, не имя); пусто - без значка.
     pub icon: String,
+    /// Своя картинка вместо знака: полный путь, как `icon` у программ.
+    pub image: String,
     pub group: String,
 }
 
@@ -597,6 +602,30 @@ pub fn icon_source(icon: &str) -> (&str, Option<i32>) {
     }
 }
 
+/// `icon` службы или команды: имя знака из `ICONS` -> (знак, ""), путь к картинке -> ("", путь);
+/// неверный - замечание и `None`.
+fn icon_of(want: &str, name: &str, problems: &mut Vec<String>) -> Option<(String, String)> {
+    if want.is_empty() {
+        return Some(Default::default());
+    }
+    if let Some((_, sign)) = ICONS.iter().find(|(n, _)| *n == want) {
+        return Some((sign.to_string(), String::new()));
+    }
+    match local_path(want) {
+        Some(p) if ICON_FILES.iter().any(|e| icon_source(&p).0.to_ascii_lowercase().ends_with(e)) => {
+            if CHECK_FILES && !Path::new(icon_source(&p).0).exists() {
+                problems.push(tr!("config.nameicon_not_found_p", name = name, p = p));
+            }
+            Some((String::new(), p))
+        }
+        _ => {
+            let names: Vec<&str> = ICONS.iter().map(|(n, _)| *n).collect();
+            problems.push(tr!("config.nameno_icon_v1_available_v2", name = name, v1 = clean(want, 60), v2 = names.join(", ")));
+            None
+        }
+    }
+}
+
 fn parse_program(v: &Value, problems: &mut Vec<String>) -> Option<Program> {
     let Some(o) = v.as_object() else {
         problems.push(crate::lang::t("config.programs_a_list").into());
@@ -808,6 +837,7 @@ fn parse_machine(id: &str, d: &Map<String, Value>, keys: &[(String, String)], pr
                         // короткая запись - просто строка с командой
                         let mut icon = ">_".to_string();
                         let mut group = String::new();
+                        let mut image = String::new();
                         let (label, run) = match cv {
                             Value::String(run) => (String::new(), run.trim().to_string()),
                             Value::Object(o) => {
@@ -817,12 +847,9 @@ fn parse_machine(id: &str, d: &Map<String, Value>, keys: &[(String, String)], pr
                                 }
                                 group = clean(&o.get("group").map(text).unwrap_or_default(), 40);
                                 if let Some(want) = o.get("icon").map(text).filter(|x| !x.is_empty()) {
-                                    match ICONS.iter().find(|(n, _)| *n == want) {
-                                        Some((_, sign)) => icon = sign.to_string(),
-                                        None => {
-                                            let names: Vec<&str> = ICONS.iter().map(|(n, _)| *n).collect();
-                                            problems.push(tr!("config.nameno_icon_v1_available_v2", name = name, v1 = clean(&want, 20), v2 = names.join(", ")));
-                                        }
+                                    // неверный значок - замечание, знак остаётся обычным
+                                    if let Some(got) = icon_of(&want, &name, problems) {
+                                        (icon, image) = got;
                                     }
                                 }
                                 (o.get("label").map(text).unwrap_or_default(), o.get("run").map(text).unwrap_or_default().trim().to_string())
@@ -839,7 +866,7 @@ fn parse_machine(id: &str, d: &Map<String, Value>, keys: &[(String, String)], pr
                             problems.push(tr!("config.namethe_command_must_not_contain", name = name));
                         } else {
                             let label = if label.is_empty() { run.clone() } else { clean(&label, 60) };
-                            m.commands.push(Cmd { id: cid.clone(), label, run, icon, group });
+                            m.commands.push(Cmd { id: cid.clone(), label, run, icon, image, group });
                         }
                     }
                 }
@@ -891,6 +918,8 @@ fn parse_machine(id: &str, d: &Map<String, Value>, keys: &[(String, String)], pr
 
 fn parse_service(id: &str, v: &Value, pre: &str, problems: &mut Vec<String>) -> Option<Service> {
     let name = tr!("config.preservice_v1", pre = pre, v1 = clean(id, 20));
+    // замечания о значке: `fail` держит `problems` до конца разбора
+    let mut later = Vec::new();
     let mut fail = |why: &str| {
         problems.push(format!("{name}{why}"));
         None
@@ -898,7 +927,7 @@ fn parse_service(id: &str, v: &Value, pre: &str, problems: &mut Vec<String>) -> 
     if !safe_name(id) {
         return fail(crate::lang::t("config.invalid_name"));
     }
-    let mut s = Service { id: id.into(), label: id.into(), unit: String::new(), iface: String::new(), on: String::new(), off: String::new(), idle: false, group: String::new() };
+    let mut s = Service { id: id.into(), label: id.into(), unit: String::new(), iface: String::new(), on: String::new(), off: String::new(), idle: false, icon: String::new(), image: String::new(), group: String::new() };
     let mut kind = String::new();
     let mut knobs = false;
     match v {
@@ -913,6 +942,7 @@ fn parse_service(id: &str, v: &Value, pre: &str, problems: &mut Vec<String>) -> 
                     }
                     "type" => kind = t,
                     "group" => s.group = clean(&t, 40),
+                    "icon" => (s.icon, s.image) = icon_of(&t, &name, &mut later).unwrap_or_default(),
                     "systemctl" if safe_unit(&t) => {
                         knobs = true;
                         s.unit = t;
@@ -976,6 +1006,7 @@ fn parse_service(id: &str, v: &Value, pre: &str, problems: &mut Vec<String>) -> 
     if s.off.is_empty() {
         s.off = format!("{{SUDO}} systemctl stop {}", s.unit);
     }
+    problems.extend(later);
     Some(s)
 }
 

@@ -61,6 +61,17 @@ fn good_config_loads() {
         "commands": { "c": { "run": "htop", "group": "Tools" }, "s": "uptime" } } } }"#);
     let m = &g.machines[0];
     assert!(g.problems.is_empty(), "{:?}", g.problems);
+    // значок: имя знака или своя картинка; картинки нет на диске - замечание, но путь запомнен
+    let png = std::env::temp_dir().join("trc-core-icon-test.png");
+    std::fs::write(&png, b"x").unwrap();
+    let png = png.to_string_lossy().replace('\\', "/");
+    let ic = load(&format!(r#"{{ "local": false, "machines": {{ "m": {{ "host": "h", "user": "u",
+        "services": {{ "d": {{ "type": "unit:docker", "icon": "{png}" }}, "e": {{ "type": "unit:x", "icon": "gear" }} }},
+        "commands": {{ "c": {{ "run": "htop", "icon": "{png}" }}, "n": {{ "run": "top", "icon": "/no/such.ico" }}, "b": {{ "run": "w", "icon": "nope" }} }} }} }} }}"#));
+    let mi = &ic.machines[0];
+    assert_eq!(ic.problems.len(), 2, "{:?}", ic.problems);
+    assert!(mi.services[0].image == png && mi.services[0].icon.is_empty() && mi.services[1].icon == "⚙" && mi.services[1].image.is_empty());
+    assert!(mi.commands[0].image == png && mi.commands[0].icon.is_empty() && mi.commands[1].image == "/no/such.ico" && mi.commands[2].icon == ">_");
     assert_eq!((m.services[0].group.as_str(), m.tunnels[0].group.as_str(), m.commands[0].group.as_str(), m.commands[1].group.as_str()), ("Shop", "Shop", "Tools", ""));
     assert!(load(r#"{ "terminal": "wt.exe" }"#).problems.is_empty(), "имя без пути ищется в PATH - без замечания");
     let add = load(r#"{ "terminal_args": ["-w", "new"], "terminal_tabs": "off" }"#);

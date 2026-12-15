@@ -25,6 +25,8 @@ pub struct Service {
     pub off: String,
     /// Демон включается своей командой: запущенная служба без интерфейса - это «выключено».
     pub idle: bool,
+    /// Подменю внутри машины; пусто - прямо в меню машины. Общее для служб, туннелей и команд.
+    pub group: String,
 }
 
 /// Своя команда: пункт меню открывает терминал на машине и сразу её выполняет.
@@ -35,6 +37,7 @@ pub struct Cmd {
     pub run: String,
     /// Значок перед названием в меню (уже сам знак, не имя); пусто - без значка.
     pub icon: String,
+    pub group: String,
 }
 
 /// Значки для команд: имя в настройках и знак в меню. Только знаки, которые есть в шрифтах меню
@@ -93,6 +96,7 @@ pub struct Tunnel {
     pub profile: String,
     pub browser: String,
     pub requires: Vec<String>,
+    pub group: String,
 }
 
 /// Программа этого компьютера в «Быстрых ссылках»: запускается по щелчку. `icon` - свой значок
@@ -803,13 +807,15 @@ fn parse_machine(id: &str, d: &Map<String, Value>, keys: &[(String, String)], pr
                         let name = tr!("config.precommand_v1", pre = pre, v1 = clean(cid, 20));
                         // короткая запись - просто строка с командой
                         let mut icon = ">_".to_string();
+                        let mut group = String::new();
                         let (label, run) = match cv {
                             Value::String(run) => (String::new(), run.trim().to_string()),
                             Value::Object(o) => {
-                                if let Some(k) = o.keys().find(|k| !["label", "run", "icon"].contains(&k.as_str())) {
+                                if let Some(k) = o.keys().find(|k| !["label", "run", "icon", "group"].contains(&k.as_str())) {
                                     problems.push(tr!("config.nameunknown_key_v1", name = name, v1 = clean(k, 20)));
                                     continue;
                                 }
+                                group = clean(&o.get("group").map(text).unwrap_or_default(), 40);
                                 if let Some(want) = o.get("icon").map(text).filter(|x| !x.is_empty()) {
                                     match ICONS.iter().find(|(n, _)| *n == want) {
                                         Some((_, sign)) => icon = sign.to_string(),
@@ -833,7 +839,7 @@ fn parse_machine(id: &str, d: &Map<String, Value>, keys: &[(String, String)], pr
                             problems.push(tr!("config.namethe_command_must_not_contain", name = name));
                         } else {
                             let label = if label.is_empty() { run.clone() } else { clean(&label, 60) };
-                            m.commands.push(Cmd { id: cid.clone(), label, run, icon });
+                            m.commands.push(Cmd { id: cid.clone(), label, run, icon, group });
                         }
                     }
                 }
@@ -892,7 +898,7 @@ fn parse_service(id: &str, v: &Value, pre: &str, problems: &mut Vec<String>) -> 
     if !safe_name(id) {
         return fail(crate::lang::t("config.invalid_name"));
     }
-    let mut s = Service { id: id.into(), label: id.into(), unit: String::new(), iface: String::new(), on: String::new(), off: String::new(), idle: false };
+    let mut s = Service { id: id.into(), label: id.into(), unit: String::new(), iface: String::new(), on: String::new(), off: String::new(), idle: false, group: String::new() };
     let mut kind = String::new();
     let mut knobs = false;
     match v {
@@ -906,6 +912,7 @@ fn parse_service(id: &str, v: &Value, pre: &str, problems: &mut Vec<String>) -> 
                         }
                     }
                     "type" => kind = t,
+                    "group" => s.group = clean(&t, 40),
                     "systemctl" if safe_unit(&t) => {
                         knobs = true;
                         s.unit = t;
@@ -1010,6 +1017,7 @@ fn parse_tunnel(id: &str, v: &Value, pre: &str, problems: &mut Vec<String>) -> O
         profile: String::new(),
         browser: String::new(),
         requires: Vec::new(),
+        group: String::new(),
     };
     let (mut kind, mut to, mut path, mut https, mut port_given) = (String::new(), String::new(), String::new(), false, false);
     for (k, val) in d {
@@ -1021,6 +1029,7 @@ fn parse_tunnel(id: &str, v: &Value, pre: &str, problems: &mut Vec<String>) -> O
                 }
             }
             "type" => kind = s,
+            "group" => t.group = clean(&s, 40),
             "port" => {
                 t.port = port_of(val).unwrap_or(0);
                 port_given = true;

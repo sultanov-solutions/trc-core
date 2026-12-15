@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.8.0]
+
+- `group` on a service, tunnel and command (`Service::group`, `Tunnel::group`, `Cmd::group`): a submenu inside the machine, shared by all three kinds. New public fields: struct literals of these types need `group`. The phone app can ignore it.
+
 ## [0.7.0]
 
 - `terminal_tabs` (`Config::terminal_tabs`: `machine`, `one`, `off`); `terminal_args` without `{command}` add to the known arguments of the terminal, and `{command_line}` puts the command as one string. The phone app can ignore them.

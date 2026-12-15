@@ -54,6 +54,14 @@ fn good_config_loads() {
     assert!(term.terminal.ends_with("term") && term.terminal_args.len() == 4);
     let prod = load(r#"{ "local": false, "machines": { "p": { "host": "h", "user": "u", "prod": true }, "s": { "host": "h", "user": "u" } } }"#);
     assert!(prod.problems.is_empty() && prod.machines[0].prod && !prod.machines[1].prod, "{:?}", prod.problems);
+    // группы внутри машины: у службы, туннеля и команды
+    let g = load(r#"{ "local": false, "machines": { "m": { "host": "h", "user": "u",
+        "services": { "d": { "type": "unit:docker", "group": " Shop " } },
+        "tunnels": { "w": { "port": 8080, "to": "10.0.0.2:80", "group": "Shop" } },
+        "commands": { "c": { "run": "htop", "group": "Tools" }, "s": "uptime" } } } }"#);
+    let m = &g.machines[0];
+    assert!(g.problems.is_empty(), "{:?}", g.problems);
+    assert_eq!((m.services[0].group.as_str(), m.tunnels[0].group.as_str(), m.commands[0].group.as_str(), m.commands[1].group.as_str()), ("Shop", "Shop", "Tools", ""));
     assert!(load(r#"{ "terminal": "wt.exe" }"#).problems.is_empty(), "имя без пути ищется в PATH - без замечания");
     let add = load(r#"{ "terminal_args": ["-w", "new"], "terminal_tabs": "off" }"#);
     assert!(add.problems.is_empty() && add.terminal_args.len() == 2 && add.terminal_tabs == "off", "дополнение без {{command}}: {:?}", add.problems);

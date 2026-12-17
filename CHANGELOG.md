@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.10.0]
+
+- `args` on a quick-links program (`Program::args`): launch parameters as one command-line string, cleaned to one line, up to 500 characters. A struct literal of `Program` needs `args`. A path in quotes followed by parameters gets the problem `config.programs_v1_args_apart` instead of the generic one. Programs are not sent to the phone.
+
 ## [0.9.0]
 
 - `groups` on a machine (`Machine::groups`): the order of the groups inside it; groups not named there follow in order of first appearance. A struct literal of `Machine` needs `groups`. The phone app can ignore it.

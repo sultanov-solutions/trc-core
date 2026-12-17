@@ -1,6 +1,6 @@
 [package]
 name = "trc-core"
-version = "0.9.0"
+version = "0.10.0"
 edition = "2021"
 description = "Shared core of Tray Remote Control and its Android app: settings, polling, texts, files, clusters, settings transfer"
 license = "MIT"

@@ -111,6 +111,8 @@ pub struct Program {
     pub label: String,
     pub path: String,
     pub icon: String,
+    /// Параметры запуска одной строкой, как в командной строке: `--d="Сервер"`.
+    pub args: String,
 }
 
 /// Строка «Быстрых ссылок»: сайт через прокси (номер машины, номер её сайта) или программа.
@@ -633,12 +635,14 @@ fn parse_program(v: &Value, problems: &mut Vec<String>) -> Option<Program> {
         problems.push(crate::lang::t("config.programs_a_list").into());
         return None;
     };
-    if let Some(k) = o.keys().find(|k| !["label", "path", "icon", "group"].contains(&k.as_str())) {
+    if let Some(k) = o.keys().find(|k| !["label", "path", "icon", "group", "args"].contains(&k.as_str())) {
         problems.push(tr!("config.programs_unknown_key_v1", v1 = clean(k, 20)));
     }
     let raw = o.get("path").map(text).unwrap_or_default();
     let Some(path) = local_path(&raw) else {
-        problems.push(tr!("config.programs_v1_the_full_path", v1 = clean(&raw, 60)));
+        // частая ошибка: путь в кавычках и параметры прямо в поле программы
+        let v1 = clean(&raw, 60);
+        problems.push(if raw.starts_with('"') { tr!("config.programs_v1_args_apart", v1 = v1) } else { tr!("config.programs_v1_the_full_path", v1 = v1) });
         return None;
     };
     if CHECK_FILES && !Path::new(&path).exists() {
@@ -665,7 +669,8 @@ fn parse_program(v: &Value, problems: &mut Vec<String>) -> Option<Program> {
             String::new()
         }
     };
-    Some(Program { label, path, icon })
+    let args = clean(&o.get("args").map(text).unwrap_or_default(), 500);
+    Some(Program { label, path, icon, args })
 }
 
 fn parse_cluster(id: &str, d: &Map<String, Value>, machines: &[Machine], pre: &str, problems: &mut Vec<String>) -> Option<Cluster> {

@@ -74,6 +74,7 @@
   "config.programs_icon_not_found_p": "quick: значок не найден: {p}",
   "config.programs_not_found_p": "quick: программа не найдена: {p}",
   "config.programs_unknown_key_v1": "quick: неизвестный ключ «{v1}» (у программы есть label, path, icon, group; у сайта - site, group)",
+  "config.programs_v1_args_apart": "quick: «{v1}» - в поле программы только путь, без кавычек; параметры запуска пишутся отдельно (args)",
   "config.programs_v1_the_full_path": "quick: «{v1}» - нужен полный путь к программе",
   "config.quick_a_list_of_sites": "quick: ожидался список вида [\"машина/сайт\", {\"label\": \"...\", \"path\": \"...\"}, ...]",
   "config.quick_no_such_site_v1": "quick: «{v1}» - нет такого сайта через прокси (машина/сайт)",

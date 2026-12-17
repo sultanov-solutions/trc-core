@@ -267,6 +267,10 @@ fn local_entry_from_settings_window() {
     assert!(Config::from_text("{}").machines[0].local);
 }
 
+fn progs_args(c: &Config) -> Vec<String> {
+    c.quick.iter().filter_map(|q| match &q.what { crate::config::Quick::Program(p) => Some(p.args.clone()), _ => None }).collect()
+}
+
 #[test]
 fn local_programs_in_quick_links() {
     let dir = std::env::temp_dir().join("trc-core-programs");
@@ -297,6 +301,12 @@ fn local_programs_in_quick_links() {
     assert_eq!(crate::config::icon_source(&p[0].1), (dll.as_str(), Some(4)));
     assert_eq!(crate::config::icon_source(&p[1].1), (dll.as_str(), None));
     assert_eq!(crate::config::icon_source("C:/a,b/x.dll"), ("C:/a,b/x.dll", None));
+    // параметры запуска - отдельной строкой; путь в кавычках с параметрами - понятное замечание
+    let text = serde_json::json!({ "quick": [ { "path": exe, "args": "--d=\"A\\B\"" }, { "path": format!("\"{exe}\" --d=x") } ] }).to_string();
+    let c = Config::from_text(&text);
+    let args: Vec<String> = progs_args(&c);
+    assert_eq!(args, ["--d=\"A\\B\""]);
+    assert_eq!(c.problems, [crate::tr!("config.programs_v1_args_apart", v1 = format!("\"{exe}\" --d=x").chars().take(60).collect::<String>())]);
     // сайты и программы в одном списке, в его порядке; прежний "programs" - в конце
     let c = Config::from_text(&format!(
         r#"{{ "machines": {{ "dev": {{ "host": "10.0.0.1", "user": "me", "tunnels": {{ "wiki": {{ "type": "socks", "port": 1080, "url": "https://wiki.example.com" }} }} }} }},
